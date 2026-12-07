@@ -1,0 +1,815 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0b1020;
+  color: #f8fafc;
+  font-family: 'Inter', sans-serif;
+}
+
+button, textarea {
+  font: inherit;
+}
+
+.app {
+  max-width: 1100px;
+  margin: auto;
+  padding: 25px;
+}
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #253047;
+  padding-bottom: 20px;
+}
+
+.navbar h1 {
+  font-weight: 900;
+  letter-spacing: -2px;
+}
+
+.navbar h1 span, footer span {
+  color: #38bdf8;
+}
+
+.nav-links {
+  display: flex;
+  gap: 25px;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.profile {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: white;
+  padding: 9px 17px;
+  border-radius: 8px;
+}
+
+.hero {
+  text-align: center;
+  padding: 55px 0 40px;
+}
+
+.eyebrow {
+  color: #38bdf8 !important;
+  font-size: 11px !important;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.hero h2 {
+  font-size: clamp(38px, 6vw, 65px);
+  margin: 15px 0;
+  letter-spacing: -3px;
+}
+
+.hero h2 span {
+  color: #38bdf8;
+}
+
+.hero p {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.game {
+  background: #131c30;
+  border: 1px solid #27344d;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 20px 25px;
+  border-bottom: 1px solid #27344d;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #cbd5e1;
+}
+
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: #22c55e;
+  border-radius: 50%;
+}
+
+.track {
+  padding: 25px;
+}
+
+.lane {
+  margin-bottom: 25px;
+}
+
+.lane:last-child {
+  margin-bottom: 0;
+}
+
+.lane-label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.lane-label small {
+  color: #38bdf8;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.road {
+  position: relative;
+  height: 43px;
+  background: repeating-linear-gradient(
+    90deg,
+    #263449 0px,
+    #263449 28px,
+    #30425b 28px,
+    #30425b 54px
+  );
+  border-radius: 6px;
+}
+
+.car {
+  position: absolute;
+  top: 1px;
+  font-size: 29px;
+  transform: scaleX(-1);
+  transition: left 0.2s ease;
+  z-index: 2;
+}
+
+.finish-line {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 9px;
+  background: repeating-linear-gradient(
+    0deg,
+    white 0px,
+    white 5px,
+    #111827 5px,
+    #111827 10px
+  );
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid #27344d;
+  border-bottom: 1px solid #27344d;
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 5px;
+  border-right: 1px solid #27344d;
+  gap: 5px;
+}
+
+.stats strong {
+  font-size: 25px;
+}
+
+.stats span {
+  color: #94a3b8;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.typing-section {
+  padding: 25px;
+}
+
+.typing-heading, .typing-footer {
+  display: flex;
+  justify-content: space-between;
+  color: #94a3b8;
+  font-size: 11px;
+  margin-bottom: 15px;
+}
+
+.passage {
+  font-size: 21px;
+  line-height: 1.9;
+  color: #64748b;
+  margin-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+
+.correct {
+  color: #4ade80;
+}
+
+.incorrect {
+  color: #fb7185;
+  background: #7f1d1d;
+}
+
+.current {
+  border-left: 2px solid #38bdf8;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+  background: #0b1020;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  color: white;
+  padding: 15px;
+  outline: none;
+  line-height: 1.6;
+}
+
+textarea:focus {
+  border-color: #38bdf8;
+}
+
+.typing-footer {
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+.typing-footer button, .result button {
+  background: #0284c7;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  padding: 9px 15px;
+  cursor: pointer;
+}
+
+.result {
+  text-align: center;
+  padding: 20px;
+  border-top: 1px solid #27344d;
+}
+
+.result h2 {
+  color: #4ade80;
+}
+
+footer {
+  text-align: center;
+  padding: 35px;
+  color: #64748b;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+@media (max-width: 600px) {
+  .app {
+    padding: 14px;
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .hero {
+    padding: 35px 0;
+  }
+
+  .stats strong {
+    font-size: 19px;
+  }
+
+  .passage {
+    font-size: 17px;
+  }
+
+  .track, .typing-section {
+    padding: 17px;
+  }
+}
+
+.hidden-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.passage {
+  cursor: text;
+  user-select: none;
+}
+
+.passage .current {
+  background: #0ea5e9;
+  color: white;
+  border-radius: 3px;
+  border-left: none;
+  animation: cursorBlink 1s infinite;
+}
+
+@keyframes cursorBlink {
+  50% {
+    background: #0369a1;
+  }
+}
+
+.lobby-page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background:
+    radial-gradient(circle at top, #172b48, #0b1020 65%);
+}
+
+.lobby-card {
+  width: 100%;
+  max-width: 460px;
+  background: #131c30;
+  border: 1px solid #334155;
+  border-radius: 18px;
+  padding: 35px;
+  text-align: center;
+  box-shadow: 0 20px 60px #0006;
+}
+
+.lobby-card h1 {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -2px;
+}
+
+.lobby-card h1 span {
+  color: #38bdf8;
+}
+
+.lobby-subtitle {
+  color: #94a3b8;
+  font-size: 13px;
+  margin-bottom: 30px;
+}
+
+.lobby-card label {
+  display: block;
+  text-align: left;
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+
+.lobby-card input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #0b1020;
+  color: white;
+  margin-bottom: 15px;
+  outline: none;
+}
+
+.lobby-card input:focus {
+  border-color: #38bdf8;
+}
+
+.lobby-card button {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 800;
+  color: white;
+}
+
+.lobby-card button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.create-button {
+  background: #0284c7;
+}
+
+.join-button {
+  background: #334155;
+}
+
+.lobby-divider {
+  margin: 25px 0;
+  color: #64748b;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.error-message {
+  color: #fb7185;
+  font-size: 12px;
+  margin-top: 15px;
+}
+
+.room-code {
+  background: #0b1020;
+  padding: 20px;
+  border-radius: 12px;
+  margin: 25px 0;
+}
+
+.room-code span {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.room-code h2 {
+  font-size: 36px;
+  letter-spacing: 6px;
+  color: #38bdf8;
+  margin: 10px;
+}
+
+.room-code button {
+  background: #334155;
+  font-size: 11px;
+}
+
+.waiting-card h3 {
+  text-align: left;
+  font-size: 13px;
+}
+
+.player-list {
+  margin: 15px 0 25px;
+}
+
+.player-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px;
+  background: #1e293b;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.host-label {
+  color: #38bdf8;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.leave-button {
+  background: transparent;
+  border: 1px solid #475569 !important;
+  margin-top: 15px;
+}
+
+.countdown {
+  font-size: 65px;
+  font-weight: 900;
+  color: #38bdf8;
+  padding: 20px;
+}
+
+
+/* RACE SCREEN */
+
+.race-page {
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #172b48, #0b1020 70%);
+  padding: 25px;
+  color: #f8fafc;
+}
+
+.race-container {
+  max-width: 1000px;
+  margin: auto;
+}
+
+.race-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #253047;
+  padding-bottom: 20px;
+}
+
+.race-header h1 {
+  font-size: 25px;
+  font-weight: 900;
+}
+
+.race-header h1 span {
+  color: #38bdf8;
+}
+
+.race-status {
+  font-size: 11px;
+  color: #4ade80;
+  font-weight: 800;
+}
+
+.race-title {
+  text-align: center;
+  padding: 35px 0;
+}
+
+.race-title h2 {
+  font-size: clamp(30px, 5vw, 48px);
+  font-weight: 900;
+  letter-spacing: -2px;
+}
+
+.race-title p {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.race-game {
+  background: #131c30;
+  border: 1px solid #27344d;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.race-game-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 20px;
+  border-bottom: 1px solid #27344d;
+  font-size: 11px;
+  font-weight: 800;
+  color: #cbd5e1;
+}
+
+.race-track {
+  padding: 25px;
+}
+
+.race-lane {
+  margin-bottom: 25px;
+}
+
+.race-player-name {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+
+.race-player-name strong {
+  color: #38bdf8;
+}
+
+.race-road {
+  height: 45px;
+  position: relative;
+  background: repeating-linear-gradient(
+    90deg,
+    #263449 0px,
+    #263449 28px,
+    #30425b 28px,
+    #30425b 54px
+  );
+  border-radius: 7px;
+}
+
+.race-car {
+  position: absolute;
+  top: 5px;
+  font-size: 28px;
+  transform: scaleX(-1);
+  transition: left 0.2s ease;
+  z-index: 2;
+}
+
+.race-finish {
+  position: absolute;
+  right: 0;
+  height: 100%;
+  width: 9px;
+  background: repeating-linear-gradient(
+    0deg,
+    white 0px,
+    white 5px,
+    black 5px,
+    black 10px
+  );
+}
+
+.race-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid #27344d;
+  border-bottom: 1px solid #27344d;
+}
+
+.race-stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 5px;
+  border-right: 1px solid #27344d;
+  gap: 5px;
+}
+
+.race-stats strong {
+  font-size: 25px;
+}
+
+.race-stats span {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.typing-section {
+  padding: 25px;
+}
+
+.typing-heading,
+.typing-footer {
+  display: flex;
+  justify-content: space-between;
+  color: #94a3b8;
+  font-size: 11px;
+  margin-bottom: 15px;
+}
+
+.race-passage {
+  font-size: 21px;
+  line-height: 1.9;
+  color: #64748b;
+  margin-bottom: 20px;
+  overflow-wrap: anywhere;
+  cursor: text;
+  user-select: none;
+}
+
+.race-passage .correct {
+  color: #4ade80;
+}
+
+.race-passage .current {
+  background: #0284c7;
+  color: white;
+  border-radius: 3px;
+}
+
+.race-input {
+  width: 100%;
+  resize: none;
+  background: #0b1020;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  color: white;
+  padding: 15px;
+  outline: none;
+}
+
+.race-input:focus {
+  border-color: #38bdf8;
+}
+
+.race-input:disabled {
+  opacity: 0.5;
+}
+
+.typing-footer {
+  margin-top: 12px;
+}
+
+.race-result {
+  margin-top: 25px;
+  text-align: center;
+  padding: 35px;
+  background: #131c30;
+  border: 1px solid #334155;
+  border-radius: 15px;
+}
+
+.race-result h2 {
+  color: #4ade80;
+}
+
+.race-result button,
+.race-leave {
+  background: #0284c7;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 13px 20px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.race-countdown {
+  text-align: center;
+  font-size: 55px;
+  font-weight: 900;
+  color: #38bdf8;
+  margin: 25px;
+}
+
+.race-leave {
+  display: block;
+  margin: 25px auto;
+  background: #334155;
+}
+
+@media (max-width: 600px) {
+  .race-page {
+    padding: 14px;
+  }
+
+  .race-track,
+  .typing-section {
+    padding: 17px;
+  }
+
+  .race-stats strong {
+    font-size: 19px;
+  }
+
+  .race-passage {
+    font-size: 17px;
+  }
+
+  .race-stats span {
+    font-size: 8px;
+  }
+}
+
+
+.results-list {
+  margin: 25px 0;
+}
+
+.result-player {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px;
+  margin-bottom: 8px;
+  background: #1e293b;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.result-player strong {
+  color: #4ade80;
+  font-size: 11px;
+}
+
+.rematch-section {
+  margin-top: 30px;
+  padding: 25px;
+  background: #0b1020;
+  border: 1px solid #334155;
+  border-radius: 12px;
+}
+
+.rematch-section h2 {
+  font-size: 19px;
+  color: #38bdf8;
+}
+
+.rematch-section button {
+  width: 100%;
+  padding: 16px;
+  margin-top: 20px;
+  background: #0284c7;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.rematch-section button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rematch-section p {
+  color: #94a3b8;
+  font-size: 11px;
+  margin-top: 15px;
+}

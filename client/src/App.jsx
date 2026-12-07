@@ -1,0 +1,47 @@
+
+import { useState } from "react";
+import Lobby from "./components/Lobby";
+import WaitingRoom from "./components/WaitingRoom";
+import Race from "./components/Race";
+import { socket } from "./socket";
+
+export default function App() {
+  const [room, setRoom] = useState(null);
+  const [racing, setRacing] = useState(false);
+
+function leaveRoom() {
+  if (!socket.connected) {
+    setRoom(null);
+    setRacing(false);
+    return;
+  }
+
+  socket.emit("leave-room", (response) => {
+    console.log("Leave room response:", response);
+
+    setRoom(null);
+    setRacing(false);
+  });
+}
+
+  if (racing && room) {
+    return (
+      <Race
+        initialRoom={room}
+        onLeave={leaveRoom}
+      />
+    );
+  }
+
+  if (room) {
+    return (
+      <WaitingRoom
+        initialRoom={room}
+        onLeave={leaveRoom}
+        onRaceStart={() => setRacing(true)}
+      />
+    );
+  }
+
+  return <Lobby onJoin={setRoom} />;
+}
