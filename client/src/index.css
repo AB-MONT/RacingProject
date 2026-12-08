@@ -592,15 +592,6 @@ footer {
   border-radius: 7px;
 }
 
-.race-car {
-  position: absolute;
-  top: 5px;
-  font-size: 28px;
-  transform: scaleX(-1);
-  transition: left 0.2s ease;
-  z-index: 2;
-}
-
 .race-finish {
   position: absolute;
   right: 0;
@@ -812,4 +803,47 @@ footer {
   color: #94a3b8;
   font-size: 11px;
   margin-top: 15px;
+}
+
+.car-selection {
+  margin: 25px 0;
+  text-align: center;
+}
+
+.selected-car {
+  width: 300px;
+  height: 160px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+}
+
+.car-selection button {
+  padding: 12px 25px;
+  cursor: pointer;
+}
+
+.car-selection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+}
+
+.race-car {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 75px;
+  height: 45px;
+  z-index: 2;
+  transition: left 0.2s ease;
+}
+
+.race-car img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }

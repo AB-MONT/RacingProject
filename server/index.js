@@ -29,6 +29,67 @@ function generateRoomCode() {
 io.on("connection", (socket) => {
   console.log("Player connected:", socket.id);
 
+  socket.on("change-car", (carId, callback) => {
+    const roomCode = socket.data.roomCode;
+    const room = rooms.get(roomCode);
+
+    // Check if room exists
+    if (!room) {
+      return callback?.({
+        success: false,
+        message: "Room not found",
+      });
+    }
+
+    // Only allow car changes while waiting
+    if (room.status !== "waiting") {
+      return callback?.({
+        success: false,
+        message: "Race already started",
+      });
+    }
+
+    // Find player
+    const player = room.players.find(
+      (p) => p.id === socket.id
+    );
+
+    if (!player) {
+      return callback?.({
+        success: false,
+        message: "Player not found",
+      });
+    }
+
+    // Available cars
+    const validCars = [
+      "supra",
+      "brz",
+      "gr-corolla", 
+      "gtr"
+    ];
+
+    // Validate car
+    if (!validCars.includes(carId)) {
+      return callback?.({
+        success: false,
+        message: "Invalid car",
+      });
+    }
+
+    // Update player's car
+    player.car = carId;
+
+    // Notify everyone in the room
+    io.to(roomCode).emit("room-updated", room);
+
+    // Confirm success
+    callback?.({
+      success: true,
+      car: player.car,
+    });
+  });
+
   socket.on("create-room", ({ name }, callback) => {
     const roomCode = generateRoomCode();
 
@@ -44,6 +105,7 @@ io.on("connection", (socket) => {
           typed: "",
           finished: false,
           wpm: 0,
+          car: "supra",
           finishTime: null,
           rematch: false,
         },
@@ -88,6 +150,7 @@ io.on("connection", (socket) => {
           progress: 0,
           typed: "",
           finished: false,
+          car: "supra",
           wpm: 0,
           finishTime: null,
           rematch: false,
@@ -145,6 +208,14 @@ io.on("connection", (socket) => {
 
         io.to(roomCode).emit("race-started", {
           status: "racing",
+          players: room.players.map((p) => ({
+            id: p.id,
+            name: p.name,
+            car: p.car,
+            progress: p.progress,
+            finished: p.finished,
+            wpm: p.wpm,
+          })),
         });
       }
     }, 1000);
@@ -201,6 +272,7 @@ io.on("connection", (socket) => {
       players: room.players.map((p) => ({
         id: p.id,
         name: p.name,
+        car: p.car,
         progress: p.progress,
         finished: p.finished,
         wpm: p.wpm,

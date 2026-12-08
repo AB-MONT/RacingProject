@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { socket } from "../socket";
+import { cars } from "./cars";
 
 export default function WaitingRoom({initialRoom, onLeave, onRaceStart, }) {
   const [room, setRoom] = useState(initialRoom);
@@ -41,6 +42,24 @@ export default function WaitingRoom({initialRoom, onLeave, onRaceStart, }) {
     });
   }
 
+  function changeCar() {
+  const currentPlayer = room.players.find(
+    (player) => player.id === socket.id
+  );
+
+  const currentIndex = cars.findIndex(
+    (car) => car.id === currentPlayer?.car
+  );
+
+  const nextCar = cars[(currentIndex + 1) % cars.length];
+
+  socket.emit("change-car", nextCar.id, (response) => {
+    if (!response.success) {
+      setError(response.message);
+    }
+  });
+}
+
   return (
     <main className="lobby-page">
       <div className="lobby-card waiting-card">
@@ -63,12 +82,50 @@ export default function WaitingRoom({initialRoom, onLeave, onRaceStart, }) {
         <div className="player-list">
           {room.players.map((player) => (
             <div className="player-row" key={player.id}>
-              <span>🏎️ {player.name}</span>
+              <span>
+                🏎️ {player.name}
+                {" - "}
+                {cars.find((car) => car.id === player.car)?.name || "No car"}
+              </span>
+
               {player.id === room.host && (
                 <span className="host-label">HOST</span>
               )}
             </div>
           ))}
+        </div>
+
+        <div className="car-selection">
+          <h3>YOUR CAR</h3>
+
+          {(() => {
+            const player = room.players.find(
+              (p) => p.id === socket.id
+            );
+
+            const selectedCar = cars.find(
+              (car) => car.id === player?.car
+            ) || cars[0];
+
+            return (
+              <>
+                <img
+                  src={selectedCar.image}
+                  alt={selectedCar.name}
+                  className="selected-car"
+                  style={{
+                    transform: `scaleX(${selectedCar.flip ? -1 : 1}) scale(${selectedCar.scale || 1})`
+                  }}
+                />
+
+                <h3>{selectedCar.name}</h3>
+
+                <button onClick={changeCar}>
+                  CHANGE CAR
+                </button>
+              </>
+            );
+          })()}
         </div>
 
         {room.host === socket.id ? (

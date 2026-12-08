@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { socket } from "../socket";
+import { cars } from "./cars";
 
 const PASSAGE =
   "The fastest way to become better at something is to practice every single day and never give up.";
@@ -41,8 +42,13 @@ useEffect(() => {
     setCountdown(data.seconds);
   }
 
-  function handleStarted() {
+ function handleStarted(data) {
     startTimeRef.current = Date.now();
+
+    if (data.players) {
+      setPlayers(data.players);
+    }
+
     setCountdown("GO!");
 
     setTimeout(() => {
@@ -105,6 +111,12 @@ useEffect(() => {
     socket.off("rematch-starting", handleRematchStarting);
   };
 }, []);
+
+function getPlayerCar(player) {
+  return cars.find(
+    (car) => String(car.id) === String(player.car)
+  );
+}
 
   function handleTyping(e) {
 
@@ -211,8 +223,8 @@ const wpm = currentPlayer?.wpm || 0;
                 <div className="race-player-name">
                   <span>
                     {player.id === socket.id
-                      ? "🏎️ YOU"
-                      : `🏎️ ${player.name}`}
+                      ? `YOU - ${getPlayerCar(player).name}`
+                      : `${player.name} - ${getPlayerCar(player).name}`}
                   </span>
 
                   <strong>
@@ -230,7 +242,13 @@ const wpm = currentPlayer?.wpm || 0;
                       )}%`,
                     }}
                   >
-                    🏎️
+                    <img
+                      src={getPlayerCar(player).image}
+                      alt={getPlayerCar(player).name}
+                      style={{
+                        transform: `scaleX(${getPlayerCar(player).flip ? -1 : 1}) scale(${getPlayerCar(player).scale || 1})`
+                      }}
+                    />
                   </div>
 
                   <div className="race-finish"></div>
