@@ -38,7 +38,17 @@ function leaveRoom() {
       <WaitingRoom
         initialRoom={room}
         onLeave={leaveRoom}
-        onRaceStart={() => setRacing(true)}
+        onRaceStart={(data) => {
+          if (data?.players) {
+            setRoom((currentRoom) => ({
+              ...currentRoom,
+              players: data.players,
+              status: data.status,
+              passage: data.passage,
+            }));
+          }
+          setRacing(true);
+        }}
       />
     );
   }

@@ -17,8 +17,8 @@ export default function WaitingRoom({initialRoom, onLeave, onRaceStart, }) {
       setCountdown(data.seconds);
     }
 
-    function handleStarted() {
-        onRaceStart();
+    function handleStarted(data) {
+        onRaceStart(data);
     }
 
     socket.on("room-updated", updateRoom);
@@ -131,7 +131,7 @@ export default function WaitingRoom({initialRoom, onLeave, onRaceStart, }) {
         {room.host === socket.id ? (
           <button
             className="create-button"
-            disabled={room.players.length < 2 || room.status !== "waiting"}
+            disabled={room.players.length < 1 || room.status !== "waiting"}
             onClick={startRace}
           >
             START RACE

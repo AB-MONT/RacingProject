@@ -645,42 +645,55 @@ footer {
 }
 
 .race-passage {
-  font-size: 21px;
-  line-height: 1.9;
-  color: #64748b;
-  margin-bottom: 20px;
-  overflow-wrap: anywhere;
+  font-size: 22px;
+  line-height: 2;
+  letter-spacing: 1px;
+  font-family: monospace;
   cursor: text;
+  overflow-wrap: anywhere;
   user-select: none;
-}
-
-.race-passage .correct {
-  color: #4ade80;
-}
-
-.race-passage .current {
-  background: #0284c7;
-  color: white;
-  border-radius: 3px;
-}
-
-.race-input {
-  width: 100%;
-  resize: none;
+  padding: 15px;
   background: #0b1020;
   border: 1px solid #334155;
   border-radius: 10px;
+  min-height: 100px;
+}
+
+.race-passage span {
+  color: #64748b;
+}
+
+.race-passage span.correct {
+  color: #4ade80;
+}
+
+.race-passage span.current {
   color: white;
-  padding: 15px;
-  outline: none;
+  background: #0284c7;
+  border-radius: 3px;
+  animation: blink 1s infinite;
 }
 
-.race-input:focus {
-  border-color: #38bdf8;
+@keyframes blink {
+  50% {
+    background: transparent;
+  }
 }
 
-.race-input:disabled {
-  opacity: 0.5;
+.race-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+}
+
+@keyframes blink {
+  50% {
+    border-color: transparent;
+  }
 }
 
 .typing-footer {
@@ -821,6 +834,15 @@ footer {
 .car-selection button {
   padding: 12px 25px;
   cursor: pointer;
+  color: #fff;
+  background: #0b2f6f;
+  border: none;
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+.car-selection button:hover {
+  background: #082554;
 }
 
 .car-selection {

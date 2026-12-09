@@ -7,23 +7,87 @@ const crypto = require("crypto");
 
 const app = express();
 const server = http.createServer(app);
+const allowedOrigins = (
+  process.env.CLIENT_URL || "http://localhost:5173"
+)
+  .split(",")
+  .map((origin) => origin.trim());
 
-app.use(cors());
+app.use(cors({ origin: allowedOrigins }));
 
 const io = new Server(server, {
   cors: {
-    origin: "http://localhost:5173",
+    origin: allowedOrigins,
     methods: ["GET", "POST"],
   },
 });
 
 const rooms = new Map();
 
-const racePassage =
-  "The fastest way to become better at something is to practice every single day and never give up.";
-
 function generateRoomCode() {
   return crypto.randomBytes(3).toString("hex").toUpperCase();
+}
+
+async function fetchRacePassage() {
+  const response = await fetch(
+    "https://dummyjson.com/quotes/random",
+    { signal: AbortSignal.timeout(10000) }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `DummyJSON returned HTTP ${response.status}`
+    );
+  }
+
+  const data = await response.json();
+  const passage = data.quote?.trim();
+
+  if (!passage) {
+    throw new Error("Empty quote received");
+  }
+
+  return passage;
+}
+
+function beginRaceCountdown(roomCode, room) {
+  room.status = "countdown";
+
+  let count = 3;
+
+  io.to(roomCode).emit("race-countdown", {
+    seconds: count,
+  });
+
+  const countdownInterval = setInterval(() => {
+    count--;
+
+    if (count > 0) {
+      io.to(roomCode).emit("race-countdown", {
+        seconds: count,
+      });
+    } else {
+      clearInterval(countdownInterval);
+
+      if (rooms.get(roomCode) !== room) return;
+
+      room.status = "racing";
+      room.raceStartedAt = Date.now();
+
+      io.to(roomCode).emit("race-started", {
+        status: "racing",
+        passage: room.passage,
+        players: room.players.map((p) => ({
+          id: p.id,
+          name: p.name,
+          car: p.car,
+          progress: p.progress,
+          finished: p.finished,
+          wpm: p.wpm,
+        })),
+      });
+    }
+  }, 1000);
 }
 
 io.on("connection", (socket) => {
@@ -165,7 +229,7 @@ io.on("connection", (socket) => {
     callback({ success: true, room });
   });
 
-  socket.on("start-race", (callback) => {
+  socket.on("start-race", async (callback) => {
     const roomCode = socket.data.roomCode;
     const room = rooms.get(roomCode);
 
@@ -176,50 +240,52 @@ io.on("connection", (socket) => {
       });
     }
 
-    if (room.status !== "waiting" || room.players.length < 2) {
+    if (room.status !== "waiting" || room.players.length < 1) {
       return callback?.({
         success: false,
-        message: "At least two players are needed",
+        message: "At least one player is needed",
       });
     }
 
-    room.status = "countdown";
+    room.status = "preparing";
+    io.to(roomCode).emit("room-updated", room);
 
-    let count = 3;
+    try {
+      room.passage = await fetchRacePassage();
+    } catch (error) {
+      console.error("Failed to fetch race quote:", error);
 
-    io.to(roomCode).emit("race-countdown", {
-      seconds: count,
-    });
-
-    const countdownInterval = setInterval(() => {
-      count--;
-
-      if (count > 0) {
-        io.to(roomCode).emit("race-countdown", {
-          seconds: count,
-        });
-      } else {
-        clearInterval(countdownInterval);
-
-        if (rooms.get(roomCode) !== room) return;
-
-        room.status = "racing";
-        room.raceStartedAt = Date.now();
-
-        io.to(roomCode).emit("race-started", {
-          status: "racing",
-          players: room.players.map((p) => ({
-            id: p.id,
-            name: p.name,
-            car: p.car,
-            progress: p.progress,
-            finished: p.finished,
-            wpm: p.wpm,
-          })),
-        });
+      if (rooms.get(roomCode) === room) {
+        room.status = "waiting";
+        io.to(roomCode).emit("room-updated", room);
       }
-    }, 1000);
 
+      callback?.({
+        success: false,
+        message: "Could not load a quote from Quotable. Please try again.",
+      });
+      return;
+    }
+
+    if (
+      rooms.get(roomCode) !== room ||
+      room.host !== socket.id ||
+      room.status !== "preparing" ||
+      room.players.length < 1
+    ) {
+      if (rooms.get(roomCode) === room && room.status === "preparing") {
+        room.status = "waiting";
+        io.to(roomCode).emit("room-updated", room);
+      }
+
+      callback?.({
+        success: false,
+        message: "The race could not start. Please try again.",
+      });
+      return;
+    }
+
+    beginRaceCountdown(roomCode, room);
     callback?.({ success: true });
   });
 
@@ -236,7 +302,7 @@ io.on("connection", (socket) => {
     if (!player || player.finished) return;
 
     const nextIndex = player.typed.length;
-    const expected = racePassage[nextIndex];
+    const expected = room.passage[nextIndex];
 
     // Reject incorrect characters
     if (character !== expected) {
@@ -250,20 +316,20 @@ io.on("connection", (socket) => {
     player.typed += character;
 
     player.progress =
-      (player.typed.length / racePassage.length) * 100;
+      (player.typed.length / room.passage.length) * 100;
 
     // Calculate words per minute
     if (room.raceStartedAt) {
+      const elapsedMilliseconds =
+        Date.now() - room.raceStartedAt;
       const elapsedMinutes =
-        (Date.now() - room.raceStartedAt) / 60000;
+        Math.max(elapsedMilliseconds, 1000) / 60000;
 
       player.wpm =
-        elapsedMinutes > 0
-          ? Math.round((player.typed.length / 5) / elapsedMinutes)
-          : 0;
+        Math.round((player.typed.length / 5) / elapsedMinutes);
     }
 
-    if (player.typed.length === racePassage.length) {
+    if (player.typed.length === room.passage.length) {
       player.finished = true;
       player.finishTime = Date.now();
     }
@@ -357,7 +423,7 @@ io.on("connection", (socket) => {
     }
   });
 
-  socket.on("request-rematch", (callback) => {
+  socket.on("request-rematch", async (callback) => {
     const roomCode = socket.data.roomCode;
     const room = rooms.get(roomCode);
 
@@ -393,6 +459,37 @@ io.on("connection", (socket) => {
 
     // Wait until every player votes for a rematch.
     if (room.players.every((p) => p.rematch)) {
+      room.status = "preparing";
+
+      let passage;
+
+      try {
+        passage = await fetchRacePassage();
+      } catch (error) {
+        console.error("Failed to fetch rematch quote:", error);
+
+        if (rooms.get(roomCode) === room) {
+          room.status = "finished";
+          room.players.forEach((p) => {
+            p.rematch = false;
+          });
+
+          io.to(roomCode).emit("rematch-updated", {
+            players: room.players.map((p) => ({
+              id: p.id,
+              name: p.name,
+              rematch: p.rematch,
+            })),
+          });
+          io.to(roomCode).emit("rematch-error", {
+            message: "Could not load a quote from Quotable. Please try again.",
+          });
+        }
+        return;
+      }
+
+      if (rooms.get(roomCode) !== room || room.status !== "preparing") return;
+
       room.players.forEach((p) => {
         p.progress = 0;
         p.typed = "";
@@ -402,37 +499,14 @@ io.on("connection", (socket) => {
         p.rematch = false;
       });
 
-      room.status = "countdown";
+      room.passage = passage;
 
       io.to(roomCode).emit("rematch-starting", {
         players: room.players,
+        passage: room.passage,
       });
 
-      let count = 3;
-
-      io.to(roomCode).emit("race-countdown", {
-        seconds: count,
-      });
-
-      const interval = setInterval(() => {
-        count--;
-
-        if (count > 0) {
-          io.to(roomCode).emit("race-countdown", {
-            seconds: count,
-          });
-        } else {
-          clearInterval(interval);
-
-          if (rooms.get(roomCode) !== room) return;
-
-          room.status = "racing";
-
-          io.to(roomCode).emit("race-started", {
-            status: "racing",
-          });
-        }
-      }, 1000);
+      beginRaceCountdown(roomCode, room);
     }
   });
 
@@ -442,6 +516,8 @@ app.get("/", (req, res) => {
   res.send("MontanaDrift multiplayer server is running!");
 });
 
-server.listen(3001, () => {
-  console.log("MontanaDrift server running on port 3001");
+const port = process.env.PORT || 3001;
+
+server.listen(port, () => {
+  console.log(`MontanaDrift server running on port ${port}`);
 });

@@ -3,11 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { socket } from "../socket";
 import { cars } from "./cars";
 
-const PASSAGE =
-  "The fastest way to become better at something is to practice every single day and never give up.";
-
 export default function Race({ initialRoom, onLeave }) {
   const [players, setPlayers] = useState(initialRoom.players);
+  const [passage, setPassage] = useState(initialRoom.passage || "");
   const [typed, setTyped] = useState("");
   const [countdown, setCountdown] = useState(null);
   const [winner, setWinner] = useState(null);
@@ -15,6 +13,7 @@ export default function Race({ initialRoom, onLeave }) {
   const [results, setResults] = useState(false);
   const [rematchPlayers, setRematchPlayers] = useState([]);
   const [rematchRequested, setRematchRequested] = useState(false);
+  const [raceError, setRaceError] = useState("");
 
   const inputRef = useRef(null);
   const pendingRef = useRef("");
@@ -30,7 +29,10 @@ useEffect(() => {
   }
 
   function handleTypingResult(data) {
-    pendingRef.current = data.typed;
+    if (!data.accepted) {
+      return;
+    }
+
     setTyped(data.typed);
   }
 
@@ -45,6 +47,10 @@ useEffect(() => {
  function handleStarted(data) {
     startTimeRef.current = Date.now();
 
+   if (data.passage) {
+     setPassage(data.passage);
+   }
+
     if (data.players) {
       setPlayers(data.players);
     }
@@ -54,6 +60,10 @@ useEffect(() => {
     setTimeout(() => {
       setCountdown(null);
     }, 1000);
+
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 50);
   }
 
   function handleRaceResults(data) {
@@ -74,12 +84,19 @@ useEffect(() => {
     setRematchPlayers(data.players);
   }
 
+  function handleRematchError(data) {
+    setRaceError(data.message);
+    setRematchRequested(false);
+  }
+
   function handleRematchStarting(data) {
     setPlayers(data.players);
+    setPassage(data.passage);
     setTyped("");
     setWinner(null);
     setResults(false);
     setRematchRequested(false);
+    setRaceError("");
     setCountdown(3);
     setSeconds(0);
 
@@ -89,6 +106,10 @@ useEffect(() => {
     if (inputRef.current) {
       inputRef.current.value = "";
     }
+
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 50);
   }
 
   socket.on("race-progress", handleProgress);
@@ -98,6 +119,7 @@ useEffect(() => {
   socket.on("race-started", handleStarted);
   socket.on("race-results-updated", handleRaceResults);
   socket.on("rematch-updated", handleRematchUpdated);
+  socket.on("rematch-error", handleRematchError);
   socket.on("rematch-starting", handleRematchStarting);
 
   return () => {
@@ -108,9 +130,28 @@ useEffect(() => {
     socket.off("race-started", handleStarted);
     socket.off("race-results-updated", handleRaceResults);
     socket.off("rematch-updated", handleRematchUpdated);
+    socket.off("rematch-error", handleRematchError);
     socket.off("rematch-starting", handleRematchStarting);
   };
 }, []);
+
+useEffect(() => {
+  const timer = setInterval(() => {
+    if (startTimeRef.current !== null) {
+      setSeconds(
+        Math.floor((Date.now() - startTimeRef.current) / 1000)
+      );
+    }
+  }, 250);
+
+  return () => clearInterval(timer);
+}, []);
+
+useEffect(() => {
+  if (!results && countdown === null) {
+    inputRef.current?.focus();
+  }
+}, [countdown, results]);
 
 function getPlayerCar(player) {
   return cars.find(
@@ -119,35 +160,37 @@ function getPlayerCar(player) {
 }
 
   function handleTyping(e) {
-
     const value = e.target.value;
-    const previous = pendingRef.current;
 
-    // Ignore deletions and editing of previous characters.
-    if (!value.startsWith(previous)) {
-      e.target.value = previous;
+    if (!value || !passage) return;
+
+    const character = value[value.length - 1];
+
+    if (pendingRef.current.length >= passage.length) {
+      e.target.value = "";
       return;
     }
 
-    const added = value.slice(previous.length);
+    const expected = passage[pendingRef.current.length];
 
-    for (const character of added) {
-      if (pendingRef.current.length >= PASSAGE.length) break;
-
+    if (character === expected) {
       pendingRef.current += character;
+
+      setTyped(pendingRef.current);
 
       socket.emit("type-character", {
         character,
       });
     }
 
-    setTyped(pendingRef.current);
-    e.target.value = pendingRef.current;
+    e.target.value = "";
   }
 
   
 function requestRematch() {
   if (rematchRequested) return;
+
+  setRaceError("");
 
   socket.emit("request-rematch", (response) => {
     if (!response.success) {
@@ -163,7 +206,7 @@ function requestRematch() {
   const correct = typed.length;
   const progress = Math.min(
     100,
-    Math.round((correct / PASSAGE.length) * 100)
+    passage ? Math.round((correct / passage.length) * 100) : 0
   );
 
   const currentPlayer = players.find(
@@ -173,7 +216,7 @@ function requestRematch() {
 const wpm = currentPlayer?.wpm || 0;
 
   function renderPassage() {
-    return PASSAGE.split("").map((character, index) => {
+    return passage.split("").map((character, index) => {
       let className = "";
 
       if (index < typed.length) {
@@ -184,7 +227,7 @@ const wpm = currentPlayer?.wpm || 0;
 
       return (
         <span key={index} className={className}>
-          {character}
+          {character === " " ? "\u00A0" : character}
         </span>
       );
     });
@@ -284,7 +327,7 @@ const wpm = currentPlayer?.wpm || 0;
 
             <div className="typing-heading">
               <span>TYPE THE PASSAGE BELOW</span>
-              <span>{typed.length}/{PASSAGE.length}</span>
+              <span>{typed.length}/{passage.length}</span>
             </div>
 
             <div
@@ -294,14 +337,15 @@ const wpm = currentPlayer?.wpm || 0;
               {renderPassage()}
             </div>
 
-            <textarea
+            <input
               ref={inputRef}
               className="race-input"
-              placeholder="Start typing here..."
+              type="text"
               onChange={handleTyping}
-              disabled={results}
+              disabled={results || countdown !== null || !passage}
               autoFocus
-              rows={3}
+              autoComplete="off"
+              autoCorrect="off"
               spellCheck={false}
             />
 
@@ -347,6 +391,7 @@ const wpm = currentPlayer?.wpm || 0;
             <div className="rematch-section">
 
               <h2>READY FOR ANOTHER RACE?</h2>
+              {raceError && <p className="error-message">{raceError}</p>}
 
               {rematchPlayers.map((player) => (
                 <div className="result-player" key={player.id}>
