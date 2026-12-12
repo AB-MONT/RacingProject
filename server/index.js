@@ -84,6 +84,7 @@ function beginRaceCountdown(roomCode, room) {
           progress: p.progress,
           finished: p.finished,
           wpm: p.wpm,
+          accuracy: p.accuracy,
         })),
       });
     }
@@ -169,6 +170,9 @@ io.on("connection", (socket) => {
           typed: "",
           finished: false,
           wpm: 0,
+          accuracy: 100,
+          correctCharacters: 0,
+          incorrectCharacters: 0,
           car: "supra",
           finishTime: null,
           rematch: false,
@@ -216,6 +220,9 @@ io.on("connection", (socket) => {
           finished: false,
           car: "supra",
           wpm: 0,
+          accuracy: 100,
+          correctCharacters: 0,
+          incorrectCharacters: 0,
           finishTime: null,
           rematch: false,
         };
@@ -306,14 +313,44 @@ io.on("connection", (socket) => {
 
     // Reject incorrect characters
     if (character !== expected) {
+      player.incorrectCharacters =
+        (player.incorrectCharacters || 0) + 1;
+      player.accuracy = player.correctCharacters
+        ? Math.round(
+            (player.correctCharacters /
+              (player.correctCharacters + player.incorrectCharacters)) *
+              100
+          )
+        : 0;
+
       socket.emit("typing-result", {
         accepted: false,
         typed: player.typed,
+        accuracy: player.accuracy,
+      });
+
+      io.to(roomCode).emit("race-progress", {
+        players: room.players.map((p) => ({
+          id: p.id,
+          name: p.name,
+          car: p.car,
+          progress: p.progress,
+          finished: p.finished,
+          wpm: p.wpm,
+          accuracy: p.accuracy,
+        })),
       });
       return;
     }
 
     player.typed += character;
+    player.correctCharacters =
+      (player.correctCharacters || 0) + 1;
+    player.accuracy = Math.round(
+      (player.correctCharacters /
+        (player.correctCharacters + (player.incorrectCharacters || 0))) *
+        100
+    );
 
     player.progress =
       (player.typed.length / room.passage.length) * 100;
@@ -342,12 +379,14 @@ io.on("connection", (socket) => {
         progress: p.progress,
         finished: p.finished,
         wpm: p.wpm,
+        accuracy: p.accuracy,
       })),
     });
 
     socket.emit("typing-result", {
       accepted: true,
       typed: player.typed,
+      accuracy: player.accuracy,
     });
 
     if (player.finished) {
@@ -369,6 +408,37 @@ io.on("connection", (socket) => {
         });
       }
     }
+  });
+
+  socket.on("return-to-waiting-room", (callback) => {
+    const roomCode = socket.data.roomCode;
+    const room = rooms.get(roomCode);
+
+    if (!room || room.status !== "finished") {
+      return callback?.({
+        success: false,
+        message: "The race is not finished",
+      });
+    }
+
+    room.status = "waiting";
+    delete room.passage;
+    delete room.raceStartedAt;
+
+    room.players.forEach((player) => {
+      player.progress = 0;
+      player.typed = "";
+      player.finished = false;
+      player.wpm = 0;
+      player.accuracy = 100;
+      player.correctCharacters = 0;
+      player.incorrectCharacters = 0;
+      player.finishTime = null;
+      player.rematch = false;
+    });
+
+    io.to(roomCode).emit("room-updated", room);
+    callback?.({ success: true });
   });
 
   socket.on("disconnect", () => {
@@ -495,6 +565,9 @@ io.on("connection", (socket) => {
         p.typed = "";
         p.finished = false;
         p.wpm = 0;
+        p.accuracy = 100;
+        p.correctCharacters = 0;
+        p.incorrectCharacters = 0;
         p.finishTime = null;
         p.rematch = false;
       });

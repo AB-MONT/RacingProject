@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { socket } from "../socket";
 import { cars } from "./cars";
 
-export default function Race({ initialRoom, onLeave }) {
+export default function Race({ initialRoom, onLeave, onReturnToWaitingRoom }) {
   const [players, setPlayers] = useState(initialRoom.players);
   const [passage, setPassage] = useState(initialRoom.passage || "");
   const [typed, setTyped] = useState("");
@@ -14,10 +14,12 @@ export default function Race({ initialRoom, onLeave }) {
   const [rematchPlayers, setRematchPlayers] = useState([]);
   const [rematchRequested, setRematchRequested] = useState(false);
   const [raceError, setRaceError] = useState("");
+  const [accuracy, setAccuracy] = useState(100);
 
   const inputRef = useRef(null);
   const pendingRef = useRef("");
   const startTimeRef = useRef(null);
+  const finishTimeRef = useRef(null);
 
   
 useEffect(() => {
@@ -26,14 +28,30 @@ useEffect(() => {
 
   function handleProgress(data) {
     setPlayers(data.players);
+
+    const currentPlayer = data.players.find(
+      (player) => player.id === socket.id
+    );
+    if (currentPlayer?.finished && finishTimeRef.current === null) {
+      finishTimeRef.current = Date.now();
+    }
+  }
+
+  function handleRoomUpdated(updatedRoom) {
+    if (updatedRoom.status === "waiting") {
+      onReturnToWaitingRoom(updatedRoom);
+    }
   }
 
   function handleTypingResult(data) {
     if (!data.accepted) {
+      setAccuracy(data.accuracy ?? 100);
       return;
     }
 
     setTyped(data.typed);
+    pendingRef.current = data.typed;
+    setAccuracy(data.accuracy ?? 100);
   }
 
   function handleFinished(data) {
@@ -46,6 +64,7 @@ useEffect(() => {
 
  function handleStarted(data) {
     startTimeRef.current = Date.now();
+    finishTimeRef.current = null;
 
    if (data.passage) {
      setPassage(data.passage);
@@ -99,9 +118,11 @@ useEffect(() => {
     setRaceError("");
     setCountdown(3);
     setSeconds(0);
+    setAccuracy(100);
 
     pendingRef.current = "";
     startTimeRef.current = null;
+    finishTimeRef.current = null;
 
     if (inputRef.current) {
       inputRef.current.value = "";
@@ -113,6 +134,7 @@ useEffect(() => {
   }
 
   socket.on("race-progress", handleProgress);
+  socket.on("room-updated", handleRoomUpdated);
   socket.on("typing-result", handleTypingResult);
   socket.on("race-finished", handleFinished);
   socket.on("race-countdown", handleCountdown);
@@ -124,6 +146,7 @@ useEffect(() => {
 
   return () => {
     socket.off("race-progress", handleProgress);
+    socket.off("room-updated", handleRoomUpdated);
     socket.off("typing-result", handleTypingResult);
     socket.off("race-finished", handleFinished);
     socket.off("race-countdown", handleCountdown);
@@ -139,7 +162,10 @@ useEffect(() => {
   const timer = setInterval(() => {
     if (startTimeRef.current !== null) {
       setSeconds(
-        Math.floor((Date.now() - startTimeRef.current) / 1000)
+        Math.floor(
+          ((finishTimeRef.current ?? Date.now()) - startTimeRef.current) /
+            1000
+        )
       );
     }
   }, 250);
@@ -171,17 +197,9 @@ function getPlayerCar(player) {
       return;
     }
 
-    const expected = passage[pendingRef.current.length];
-
-    if (character === expected) {
-      pendingRef.current += character;
-
-      setTyped(pendingRef.current);
-
-      socket.emit("type-character", {
-        character,
-      });
-    }
+    socket.emit("type-character", {
+      character,
+    });
 
     e.target.value = "";
   }
@@ -202,6 +220,15 @@ function requestRematch() {
   });
 }
 
+function returnToWaitingRoom() {
+  setRaceError("");
+
+  socket.emit("return-to-waiting-room", (response) => {
+    if (!response.success) {
+      setRaceError(response.message);
+    }
+  });
+}
 
   const correct = typed.length;
   const progress = Math.min(
@@ -318,8 +345,8 @@ const wpm = currentPlayer?.wpm || 0;
             </div>
 
             <div>
-              <strong>{typed.length}</strong>
-              <span>CHARACTERS</span>
+              <strong>{accuracy}%</strong>
+              <span>ACCURACY</span>
             </div>
           </div>
 
@@ -414,6 +441,10 @@ const wpm = currentPlayer?.wpm || 0;
               <p>
                 Everyone must agree before the next race begins.
               </p>
+
+              <button onClick={returnToWaitingRoom}>
+                RETURN TO WAITING ROOM
+              </button>
 
             </div>
 

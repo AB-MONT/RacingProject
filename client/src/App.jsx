@@ -29,6 +29,10 @@ function leaveRoom() {
       <Race
         initialRoom={room}
         onLeave={leaveRoom}
+        onReturnToWaitingRoom={(updatedRoom) => {
+          setRoom(updatedRoom);
+          setRacing(false);
+        }}
       />
     );
   }
