@@ -1,4 +1,5 @@
 
+/* Global theme and component styles for the lobby, waiting room, and race screens. */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 * {
@@ -12,91 +13,8 @@ body {
   font-family: 'Inter', sans-serif;
 }
 
-button, textarea {
+button {
   font: inherit;
-}
-
-.app {
-  max-width: 1100px;
-  margin: auto;
-  padding: 25px;
-}
-
-.navbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid #253047;
-  padding-bottom: 20px;
-}
-
-.navbar h1 {
-  font-weight: 900;
-  letter-spacing: -2px;
-}
-
-.navbar h1 span, footer span {
-  color: #38bdf8;
-}
-
-.nav-links {
-  display: flex;
-  gap: 25px;
-  color: #94a3b8;
-  font-size: 13px;
-}
-
-.profile {
-  background: #1e293b;
-  border: 1px solid #334155;
-  color: white;
-  padding: 9px 17px;
-  border-radius: 8px;
-}
-
-.hero {
-  text-align: center;
-  padding: 55px 0 40px;
-}
-
-.eyebrow {
-  color: #38bdf8 !important;
-  font-size: 11px !important;
-  font-weight: 800;
-  letter-spacing: 3px;
-}
-
-.hero h2 {
-  font-size: clamp(38px, 6vw, 65px);
-  margin: 15px 0;
-  letter-spacing: -3px;
-}
-
-.hero h2 span {
-  color: #38bdf8;
-}
-
-.hero p {
-  color: #94a3b8;
-  font-size: 14px;
-}
-
-.game {
-  background: #131c30;
-  border: 1px solid #27344d;
-  border-radius: 18px;
-  overflow: hidden;
-}
-
-.game-header {
-  display: flex;
-  justify-content: space-between;
-  padding: 20px 25px;
-  border-bottom: 1px solid #27344d;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  color: #cbd5e1;
 }
 
 .live-dot {
@@ -107,229 +25,7 @@ button, textarea {
   border-radius: 50%;
 }
 
-.track {
-  padding: 25px;
-}
-
-.lane {
-  margin-bottom: 25px;
-}
-
-.lane:last-child {
-  margin-bottom: 0;
-}
-
-.lane-label {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  font-size: 12px;
-  margin-bottom: 10px;
-}
-
-.lane-label small {
-  color: #38bdf8;
-  font-size: 9px;
-  font-weight: 800;
-}
-
-.road {
-  position: relative;
-  height: 43px;
-  background: repeating-linear-gradient(
-    90deg,
-    #263449 0px,
-    #263449 28px,
-    #30425b 28px,
-    #30425b 54px
-  );
-  border-radius: 6px;
-}
-
-.car {
-  position: absolute;
-  top: 1px;
-  font-size: 29px;
-  transform: scaleX(-1);
-  transition: left 0.2s ease;
-  z-index: 2;
-}
-
-.finish-line {
-  position: absolute;
-  right: 0;
-  top: 0;
-  height: 100%;
-  width: 9px;
-  background: repeating-linear-gradient(
-    0deg,
-    white 0px,
-    white 5px,
-    #111827 5px,
-    #111827 10px
-  );
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  border-top: 1px solid #27344d;
-  border-bottom: 1px solid #27344d;
-}
-
-.stats div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 20px 5px;
-  border-right: 1px solid #27344d;
-  gap: 5px;
-}
-
-.stats strong {
-  font-size: 25px;
-}
-
-.stats span {
-  color: #94a3b8;
-  font-size: 10px;
-  letter-spacing: 1px;
-}
-
-.typing-section {
-  padding: 25px;
-}
-
-.typing-heading, .typing-footer {
-  display: flex;
-  justify-content: space-between;
-  color: #94a3b8;
-  font-size: 11px;
-  margin-bottom: 15px;
-}
-
-.passage {
-  font-size: 21px;
-  line-height: 1.9;
-  color: #64748b;
-  margin-bottom: 20px;
-  overflow-wrap: anywhere;
-}
-
-.correct {
-  color: #4ade80;
-}
-
-.incorrect {
-  color: #fb7185;
-  background: #7f1d1d;
-}
-
-.current {
-  border-left: 2px solid #38bdf8;
-}
-
-textarea {
-  width: 100%;
-  resize: vertical;
-  background: #0b1020;
-  border: 1px solid #334155;
-  border-radius: 10px;
-  color: white;
-  padding: 15px;
-  outline: none;
-  line-height: 1.6;
-}
-
-textarea:focus {
-  border-color: #38bdf8;
-}
-
-.typing-footer {
-  margin-top: 12px;
-  margin-bottom: 0;
-}
-
-.typing-footer button, .result button {
-  background: #0284c7;
-  color: white;
-  border: none;
-  border-radius: 7px;
-  padding: 9px 15px;
-  cursor: pointer;
-}
-
-.result {
-  text-align: center;
-  padding: 20px;
-  border-top: 1px solid #27344d;
-}
-
-.result h2 {
-  color: #4ade80;
-}
-
-footer {
-  text-align: center;
-  padding: 35px;
-  color: #64748b;
-  font-size: 11px;
-  letter-spacing: 2px;
-}
-
-@media (max-width: 600px) {
-  .app {
-    padding: 14px;
-  }
-
-  .nav-links {
-    display: none;
-  }
-
-  .hero {
-    padding: 35px 0;
-  }
-
-  .stats strong {
-    font-size: 19px;
-  }
-
-  .passage {
-    font-size: 17px;
-  }
-
-  .track, .typing-section {
-    padding: 17px;
-  }
-}
-
-.hidden-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.passage {
-  cursor: text;
-  user-select: none;
-}
-
-.passage .current {
-  background: #0ea5e9;
-  color: white;
-  border-radius: 3px;
-  border-left: none;
-  animation: cursorBlink 1s infinite;
-}
-
-@keyframes cursorBlink {
-  50% {
-    background: #0369a1;
-  }
-}
-
+/* Lobby and waiting-room layout, inputs, player list, and bot controls. */
 .lobby-page {
   min-height: 100vh;
   display: flex;
@@ -470,6 +166,69 @@ footer {
   font-size: 13px;
 }
 
+.player-entry {
+  margin-bottom: 8px;
+  padding: 8px;
+  background: #1e293b;
+  border-radius: 8px;
+}
+
+.player-entry .player-row {
+  margin-bottom: 0;
+  padding: 6px;
+  background: transparent;
+}
+
+.bot-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bot-entry .player-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.add-bot-button {
+  margin-top: 5px;
+  background: #334155;
+}
+
+.bot-controls {
+  display: flex;
+  flex: 0 0 130px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.bot-speed-control {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 0;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.lobby-card .bot-speed-control input {
+  width: 120px;
+  margin: 0;
+  padding: 0;
+  accent-color: #38bdf8;
+}
+
+.remove-bot-button {
+  margin-top: 0;
+  padding: 8px !important;
+  background: #7f1d1d;
+  font-size: 10px;
+}
+
 .host-label {
   color: #38bdf8;
   font-size: 10px;
@@ -482,15 +241,7 @@ footer {
   margin-top: 15px;
 }
 
-.countdown {
-  font-size: 65px;
-  font-weight: 900;
-  color: #38bdf8;
-  padding: 20px;
-}
-
-
-/* RACE SCREEN */
+/* Race screen layout, track, typing passage, and live statistics. */
 
 .race-page {
   min-height: 100vh;
@@ -670,6 +421,7 @@ footer {
 .race-passage span.current {
   color: white;
   background: #0284c7;
+  border-left: 2px solid #38bdf8;
   border-radius: 3px;
   animation: blink 1s infinite;
 }
@@ -677,6 +429,7 @@ footer {
 @keyframes blink {
   50% {
     background: transparent;
+    border-color: transparent;
   }
 }
 
@@ -688,12 +441,6 @@ footer {
   padding: 0;
   border: 0;
   pointer-events: none;
-}
-
-@keyframes blink {
-  50% {
-    border-color: transparent;
-  }
 }
 
 .typing-footer {
@@ -761,7 +508,7 @@ footer {
   }
 }
 
-
+/* Race results, rematch actions, and car illustrations. */
 .results-list {
   margin: 25px 0;
 }
@@ -818,11 +565,6 @@ footer {
   margin-top: 15px;
 }
 
-.car-selection {
-  margin: 25px 0;
-  text-align: center;
-}
-
 .selected-car {
   width: 300px;
   height: 160px;
@@ -846,6 +588,8 @@ footer {
 }
 
 .car-selection {
+  margin: 25px 0;
+  text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;

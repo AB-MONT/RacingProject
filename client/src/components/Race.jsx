@@ -3,11 +3,36 @@ import { useEffect, useRef, useState } from "react";
 import { socket } from "../socket";
 import { cars } from "./cars";
 
-export default function Race({ initialRoom, onLeave, onReturnToWaitingRoom }) {
+// Formats a finishing position with its ordinal suffix (1st, 2nd, etc.).
+function formatPlace(place) {
+  const lastTwoDigits = place % 100;
+  if (lastTwoDigits >= 11 && lastTwoDigits <= 13) {
+    return `${place}th`;
+  }
+
+  switch (place % 10) {
+    case 1:
+      return `${place}st`;
+    case 2:
+      return `${place}nd`;
+    case 3:
+      return `${place}rd`;
+    default:
+      return `${place}th`;
+  }
+}
+
+// Renders the live typing race, player progress, results, and rematch controls.
+export default function Race({
+  initialRoom,
+  initialCountdown = null,
+  onLeave,
+  onReturnToWaitingRoom,
+}) {
   const [players, setPlayers] = useState(initialRoom.players);
   const [passage, setPassage] = useState(initialRoom.passage || "");
   const [typed, setTyped] = useState("");
-  const [countdown, setCountdown] = useState(null);
+  const [countdown, setCountdown] = useState(initialCountdown);
   const [winner, setWinner] = useState(null);
   const [seconds, setSeconds] = useState(0);
   const [results, setResults] = useState(false);
@@ -21,170 +46,157 @@ export default function Race({ initialRoom, onLeave, onReturnToWaitingRoom }) {
   const startTimeRef = useRef(null);
   const finishTimeRef = useRef(null);
 
-  
-useEffect(() => {
-  // Start the timer when the race screen first opens.
-  startTimeRef.current = Date.now();
-
-  function handleProgress(data) {
-    setPlayers(data.players);
-
-    const currentPlayer = data.players.find(
-      (player) => player.id === socket.id
-    );
-    if (currentPlayer?.finished && finishTimeRef.current === null) {
-      finishTimeRef.current = Date.now();
-    }
-  }
-
-  function handleRoomUpdated(updatedRoom) {
-    if (updatedRoom.status === "waiting") {
-      onReturnToWaitingRoom(updatedRoom);
-    }
-  }
-
-  function handleTypingResult(data) {
-    if (!data.accepted) {
-      setAccuracy(data.accuracy ?? 100);
-      return;
-    }
-
-    setTyped(data.typed);
-    pendingRef.current = data.typed;
-    setAccuracy(data.accuracy ?? 100);
-  }
-
-  function handleFinished(data) {
-    setWinner(data.winner);
-  }
-
-  function handleCountdown(data) {
-    setCountdown(data.seconds);
-  }
-
- function handleStarted(data) {
+  // Subscribes to server race events and updates the local race display.
+  useEffect(() => {
     startTimeRef.current = Date.now();
-    finishTimeRef.current = null;
 
-   if (data.passage) {
-     setPassage(data.passage);
-   }
-
-    if (data.players) {
+    function handleProgress(data) {
       setPlayers(data.players);
-    }
 
-    setCountdown("GO!");
-
-    setTimeout(() => {
-      setCountdown(null);
-    }, 1000);
-
-    setTimeout(() => {
-      inputRef.current?.focus();
-    }, 50);
-  }
-
-  function handleRaceResults(data) {
-    setPlayers(data.players);
-
-    setRematchPlayers(
-      data.players.map((player) => ({
-        id: player.id,
-        name: player.name,
-        rematch: false,
-      }))
-    );
-
-    setResults(true);
-  }
-
-  function handleRematchUpdated(data) {
-    setRematchPlayers(data.players);
-  }
-
-  function handleRematchError(data) {
-    setRaceError(data.message);
-    setRematchRequested(false);
-  }
-
-  function handleRematchStarting(data) {
-    setPlayers(data.players);
-    setPassage(data.passage);
-    setTyped("");
-    setWinner(null);
-    setResults(false);
-    setRematchRequested(false);
-    setRaceError("");
-    setCountdown(3);
-    setSeconds(0);
-    setAccuracy(100);
-
-    pendingRef.current = "";
-    startTimeRef.current = null;
-    finishTimeRef.current = null;
-
-    if (inputRef.current) {
-      inputRef.current.value = "";
-    }
-
-    setTimeout(() => {
-      inputRef.current?.focus();
-    }, 50);
-  }
-
-  socket.on("race-progress", handleProgress);
-  socket.on("room-updated", handleRoomUpdated);
-  socket.on("typing-result", handleTypingResult);
-  socket.on("race-finished", handleFinished);
-  socket.on("race-countdown", handleCountdown);
-  socket.on("race-started", handleStarted);
-  socket.on("race-results-updated", handleRaceResults);
-  socket.on("rematch-updated", handleRematchUpdated);
-  socket.on("rematch-error", handleRematchError);
-  socket.on("rematch-starting", handleRematchStarting);
-
-  return () => {
-    socket.off("race-progress", handleProgress);
-    socket.off("room-updated", handleRoomUpdated);
-    socket.off("typing-result", handleTypingResult);
-    socket.off("race-finished", handleFinished);
-    socket.off("race-countdown", handleCountdown);
-    socket.off("race-started", handleStarted);
-    socket.off("race-results-updated", handleRaceResults);
-    socket.off("rematch-updated", handleRematchUpdated);
-    socket.off("rematch-error", handleRematchError);
-    socket.off("rematch-starting", handleRematchStarting);
-  };
-}, []);
-
-useEffect(() => {
-  const timer = setInterval(() => {
-    if (startTimeRef.current !== null) {
-      setSeconds(
-        Math.floor(
-          ((finishTimeRef.current ?? Date.now()) - startTimeRef.current) /
-            1000
-        )
+      const currentPlayer = data.players.find(
+        (player) => player.id === socket.id
       );
+      if (currentPlayer?.finished && finishTimeRef.current === null) {
+        finishTimeRef.current = Date.now();
+      }
     }
-  }, 250);
 
-  return () => clearInterval(timer);
-}, []);
+    function handleRoomUpdated(updatedRoom) {
+      if (updatedRoom.status === "waiting") {
+        onReturnToWaitingRoom(updatedRoom);
+      }
+    }
 
-useEffect(() => {
-  if (!results && countdown === null) {
-    inputRef.current?.focus();
+    function handleTypingResult(data) {
+      if (!data.accepted) {
+        setAccuracy(data.accuracy ?? 100);
+        return;
+      }
+
+      setTyped(data.typed);
+      pendingRef.current = data.typed;
+      setAccuracy(data.accuracy ?? 100);
+    }
+
+    function handleFinished(data) {
+      setWinner(data.winner);
+    }
+
+    function handleCountdown(data) {
+      setCountdown(data.seconds);
+      if (data.passage) {
+        setPassage(data.passage);
+      }
+    }
+
+    function handleStarted(data) {
+      startTimeRef.current = Date.now();
+      finishTimeRef.current = null;
+
+      if (data.passage) {
+        setPassage(data.passage);
+      }
+
+      if (data.players) {
+        setPlayers(data.players);
+      }
+
+      setCountdown("GO!");
+
+      setTimeout(() => setCountdown(null), 1000);
+      setTimeout(() => inputRef.current?.focus(), 50);
+    }
+
+    function handleRaceResults(data) {
+      setPlayers(data.players);
+      setRematchPlayers(
+        data.players.map((player) => ({
+          id: player.id,
+          name: player.name,
+          rematch: player.isBot || false,
+        }))
+      );
+      setResults(true);
+    }
+
+    function handleRematchUpdated(data) {
+      setRematchPlayers(data.players);
+    }
+
+    function handleRematchError(data) {
+      setRaceError(data.message);
+      setRematchRequested(false);
+    }
+
+    function handleRematchStarting(data) {
+      setPlayers(data.players);
+      setPassage(data.passage);
+      setTyped("");
+      setWinner(null);
+      setResults(false);
+      setRematchRequested(false);
+      setRaceError("");
+      setCountdown(3);
+      setSeconds(0);
+      setAccuracy(100);
+
+      pendingRef.current = "";
+      startTimeRef.current = null;
+      finishTimeRef.current = null;
+
+      if (inputRef.current) {
+        inputRef.current.value = "";
+      }
+
+      setTimeout(() => inputRef.current?.focus(), 50);
+    }
+
+    const listeners = [
+      ["race-progress", handleProgress],
+      ["room-updated", handleRoomUpdated],
+      ["typing-result", handleTypingResult],
+      ["race-finished", handleFinished],
+      ["race-countdown", handleCountdown],
+      ["race-started", handleStarted],
+      ["race-results-updated", handleRaceResults],
+      ["rematch-updated", handleRematchUpdated],
+      ["rematch-error", handleRematchError],
+      ["rematch-starting", handleRematchStarting],
+    ];
+
+    listeners.forEach(([event, handler]) => socket.on(event, handler));
+    return () => {
+      listeners.forEach(([event, handler]) => socket.off(event, handler));
+    };
+  }, [onReturnToWaitingRoom]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (startTimeRef.current !== null) {
+        setSeconds(
+          Math.floor(
+            ((finishTimeRef.current ?? Date.now()) - startTimeRef.current) /
+              1000
+          )
+        );
+      }
+    }, 250);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!results && countdown === null) {
+      inputRef.current?.focus();
+    }
+  }, [countdown, results]);
+
+  // Finds the car configuration for a player, using the first car as a fallback.
+  function getPlayerCar(player) {
+    return cars.find((car) => String(car.id) === String(player.car)) ?? cars[0];
   }
-}, [countdown, results]);
 
-function getPlayerCar(player) {
-  return cars.find(
-    (car) => String(car.id) === String(player.car)
-  );
-}
-
+  // Sends the latest typed character to the server for validation.
   function handleTyping(e) {
     const value = e.target.value;
 
@@ -204,31 +216,30 @@ function getPlayerCar(player) {
     e.target.value = "";
   }
 
-  
-function requestRematch() {
-  if (rematchRequested) return;
+  // Requests another race after the current results are available.
+  function requestRematch() {
+    if (rematchRequested) return;
 
-  setRaceError("");
+    setRaceError("");
+    socket.emit("request-rematch", (response) => {
+      if (!response.success) {
+        setRaceError(response.message);
+        return;
+      }
 
-  socket.emit("request-rematch", (response) => {
-    if (!response.success) {
-      console.error("Rematch error:", response.message);
-      return;
-    }
+      setRematchRequested(true);
+    });
+  }
 
-    setRematchRequested(true);
-  });
-}
-
-function returnToWaitingRoom() {
-  setRaceError("");
-
-  socket.emit("return-to-waiting-room", (response) => {
-    if (!response.success) {
-      setRaceError(response.message);
-    }
-  });
-}
+  // Returns the room to its waiting state when the server allows it.
+  function returnToWaitingRoom() {
+    setRaceError("");
+    socket.emit("return-to-waiting-room", (response) => {
+      if (!response.success) {
+        setRaceError(response.message);
+      }
+    });
+  }
 
   const correct = typed.length;
   const progress = Math.min(
@@ -236,12 +247,10 @@ function returnToWaitingRoom() {
     passage ? Math.round((correct / passage.length) * 100) : 0
   );
 
-  const currentPlayer = players.find(
-  (player) => player.id === socket.id
-);
+  const currentPlayer = players.find((player) => player.id === socket.id);
+  const wpm = currentPlayer?.wpm || 0;
 
-const wpm = currentPlayer?.wpm || 0;
-
+  // Renders each passage character with styling based on typing progress.
   function renderPassage() {
     return passage.split("").map((character, index) => {
       let className = "";
@@ -259,6 +268,16 @@ const wpm = currentPlayer?.wpm || 0;
       );
     });
   }
+
+  const orderedResults = [...players].sort((a, b) => {
+    if (a.finishPlace != null && b.finishPlace != null) {
+      return a.finishPlace - b.finishPlace;
+    }
+    if (a.finishPlace != null) return -1;
+    if (b.finishPlace != null) return 1;
+    if (a.finished !== b.finished) return a.finished ? -1 : 1;
+    return (b.progress || 0) - (a.progress || 0);
+  });
 
   return (
     <main className="race-page">
@@ -287,45 +306,40 @@ const wpm = currentPlayer?.wpm || 0;
           </div>
 
           <div className="race-track">
-            {players.map((player, index) => (
-              <div className="race-lane" key={player.id}>
+            {players.map((player) => {
+              const car = getPlayerCar(player);
+              const name =
+                player.id === socket.id ? `YOU - ${car.name}` : `${player.name} - ${car.name}`;
 
-                <div className="race-player-name">
-                  <span>
-                    {player.id === socket.id
-                      ? `YOU - ${getPlayerCar(player).name}`
-                      : `${player.name} - ${getPlayerCar(player).name}`}
-                  </span>
-
-                  <strong>
-                    {Math.round(player.progress || 0)}% · {player.wpm || 0} WPM
-                  </strong>
-                </div>
-
-                <div className="race-road">
-                  <div
-                    className="race-car"
-                    style={{
-                      left: `${Math.min(
-                        94,
-                        Math.max(0, player.progress || 0)
-                      )}%`,
-                    }}
-                  >
-                    <img
-                      src={getPlayerCar(player).image}
-                      alt={getPlayerCar(player).name}
-                      style={{
-                        transform: `scaleX(${getPlayerCar(player).flip ? -1 : 1}) scale(${getPlayerCar(player).scale || 1})`
-                      }}
-                    />
+              return (
+                <div className="race-lane" key={player.id}>
+                  <div className="race-player-name">
+                    <span>{name}</span>
+                    <strong>
+                      {Math.round(player.progress || 0)}% · {player.wpm || 0} WPM
+                    </strong>
                   </div>
 
-                  <div className="race-finish"></div>
+                  <div className="race-road">
+                    <div
+                      className="race-car"
+                      style={{
+                        left: `${Math.min(94, Math.max(0, player.progress || 0))}%`,
+                      }}
+                    >
+                      <img
+                        src={car.image}
+                        alt={car.name}
+                        style={{
+                          transform: `scaleX(${car.flip ? -1 : 1}) scale(${car.scale || 1})`,
+                        }}
+                      />
+                    </div>
+                    <div className="race-finish"></div>
+                  </div>
                 </div>
-
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="race-stats">
@@ -392,27 +406,22 @@ const wpm = currentPlayer?.wpm || 0;
             <h3>{winner} WINS!</h3>
 
             <div className="results-list">
-              {[...players]
-                .sort((a, b) => {
-                  if (a.finishTime && b.finishTime) {
-                    return a.finishTime - b.finishTime;
-                  }
-                  if (a.finished) return -1;
-                  if (b.finished) return 1;
-                  return b.progress - a.progress;
-                })
-                .map((player, index) => (
+              {orderedResults.map((player, index) => {
+                const place = player.finishPlace ?? index + 1;
+                const medal =
+                  player.finished && place <= 3
+                    ? ["🥇", "🥈", "🥉"][place - 1]
+                    : "";
+
+                return (
                   <div className="result-player" key={player.id}>
                     <span>
-                      {index === 0 ? "🥇" : index === 1 ? "🥈" : "🥉"}
-                      {" "}{player.name}
+                      {medal} {player.name}
                     </span>
-
-                    <strong>
-                      {player.finished ? "FINISHED" : "DNF"}
-                    </strong>
+                    <strong>{player.finished ? `${formatPlace(place)} PLACE` : "DNF"}</strong>
                   </div>
-                ))}
+                );
+              })}
             </div>
 
             <div className="rematch-section">

@@ -2,12 +2,14 @@
 import { useState } from "react";
 import { socket } from "../socket";
 
+// Collects the racer's name and lets them create a room or join one by code.
 export default function Lobby({ onJoin }) {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // Validates the name and connects the client before sending room requests.
   function connect() {
     if (!name.trim()) {
       setError("Please enter your racer name.");
@@ -21,6 +23,7 @@ export default function Lobby({ onJoin }) {
     return true;
   }
 
+  // Creates a private room and passes its details to the app when successful.
   function createRoom() {
     if (!connect()) return;
 
@@ -51,6 +54,7 @@ export default function Lobby({ onJoin }) {
     }
   }
 
+  // Joins an existing room using the entered six-character code.
   function joinRoom() {
     if (!connect()) return;
 
